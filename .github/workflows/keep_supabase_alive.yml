@@ -1,0 +1,45 @@
+name: Manter Supabase Ativo (Ping)
+
+on:
+  schedule:
+    # Executa automaticamente a cada 3 dias às 09:00 (horário de Brasília / 12:00 UTC)
+    - cron: '0 12 */3 * *'
+  # Permite testar manualmente clicando em "Run workflow" na aba Actions do GitHub
+  workflow_dispatch:
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enviar ping para API e Storage do Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "Erro: Configure os Secrets SUPABASE_URL e SUPABASE_KEY no GitHub!"
+            exit 1
+          fi
+
+          CLEAN_URL="${SUPABASE_URL%/}"
+
+          echo "1. Testando API de Dados (REST)..."
+          REST_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            "$CLEAN_URL/rest/v1/")
+          echo "Status REST: $REST_STATUS"
+
+          echo "2. Testando API de Arquivos (Storage - bucket planilhas)..."
+          STORAGE_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            "$CLEAN_URL/storage/v1/bucket/planilhas")
+          echo "Status Storage: $STORAGE_STATUS"
+
+          if [ "$REST_STATUS" -ge 200 ] && [ "$REST_STATUS" -lt 300 ] && [ "$STORAGE_STATUS" -ge 200 ] && [ "$STORAGE_STATUS" -lt 300 ]; then
+            echo "Sucesso! Supabase respondendo normalmente e mantido ativo."
+          else
+            echo "Erro ao contatar o Supabase (REST: $REST_STATUS, Storage: $STORAGE_STATUS)."
+            exit 1
+          fi
