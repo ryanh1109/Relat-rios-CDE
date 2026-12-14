@@ -510,6 +510,7 @@ def process_data(file_cad, file_orc, file_op, periods, file_vendas=None):
             'DATA CADASTRO': dt_cad_alt,
             'QTD. CÓDIGOS': len(grp),
             'FABRICANTE': rep_row['FABRICANTE'],
+            'CUSTO STAND': rep_row['CUSTO STAND'],
             'PRAZO PARA ENTREGA': rep_row['PRAZO PARA ENTREGA'],
             'PP': rep_row['PP'],
             'LE': rep_row['LE'],
@@ -846,9 +847,10 @@ def generate_styled_excel(df, df_alt, periods):
 
     base_headers_s2 = [
         'CÓDIGO ALTERNATIVO', 'DESCRIÇÃO', 'GRUPO', 'DESCRIÇÃO GRUPO', 
-        'DATA CADASTRO', 'QTD. CÓDIGOS', 'FABRICANTE', 'PRAZO PARA ENTREGA', 'PP', 'LE', 'ES'
+        'DATA CADASTRO', 'QTD. CÓDIGOS', 'FABRICANTE', 'CUSTO STAND',
+        'PRAZO PARA ENTREGA', 'PP', 'LE', 'ES'
     ]
-    base_col_count_s2 = len(base_headers_s2) # 11 colunas
+    base_col_count_s2 = len(base_headers_s2) # 12 colunas
 
     suggested_headers = [
         'ES SUGERIDO', 'LE SUGERIDO', 'PP SUGERIDO', 'VARIAÇÃO PP (%)', 'ANALISAR PP?'
@@ -928,9 +930,9 @@ def generate_styled_excel(df, df_alt, periods):
     let_vmes_last = get_column_letter(col_vend_mes_last_idx)
     let_cmes_last = get_column_letter(col_cons_mes_last_idx)
 
-    # Letras das colunas de Prazo e PP Atual na Aba 2
-    let_prazo = get_column_letter(8)    # PRAZO PARA ENTREGA (Col H = 8)
-    let_pp_atual = get_column_letter(9) # PP (Col I = 9)
+    # Letras das colunas de Prazo e PP Atual na Aba 2 (dinâmicas)
+    let_prazo = get_column_letter(base_headers_s2.index('PRAZO PARA ENTREGA') + 1)
+    let_pp_atual = get_column_letter(base_headers_s2.index('PP') + 1)
 
     c_es_sug_idx = curr_col2
     c_le_sug_idx = curr_col2 + 1
@@ -971,6 +973,13 @@ def generate_styled_excel(df, df_alt, periods):
                 try:
                     cell.value = int(val) if pd.notna(val) else 0
                     cell.number_format = '#,##0'
+                except (ValueError, TypeError):
+                    cell.value = val
+                cell.alignment = align_right
+            elif col_name == 'CUSTO STAND':
+                try:
+                    cell.value = float(val) if pd.notna(val) else 0.0
+                    cell.number_format = '#,##0.00'
                 except (ValueError, TypeError):
                     cell.value = val
                 cell.alignment = align_right
